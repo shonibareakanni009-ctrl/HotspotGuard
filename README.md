@@ -46,4 +46,4 @@ On Windows with the .NET 8 SDK:
 dotnet publish HotspotGuard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-GitHub Actions runs the same publish command on Windows and uploads `HotspotGuard.exe` as a workflow artifact. Tag a release (`git tag v0.2.0 && git push --tags`) to attach the executable to a GitHub Release.
+GitHub Actions runs the same publish command on Windows and uploads `HotspotGuard.exe` as a workflow artifact. Tag a release (`git tag v0.2.1 && git push --tags`) to attach the executable to a GitHub Release.
