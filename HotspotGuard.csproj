@@ -1,22 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <AssemblyName>HotspotGuard</AssemblyName>
     <RootNamespace>HotspotGuard</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
 
-    <!-- Single self-contained exe: no .NET install needed on the target PC -->
+    <!-- Single self-contained Windows app; Npcap remains an optional capture prerequisite. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
 
-    <!-- Makes Windows ask for Administrator (UAC) when the exe starts -->
+    <!-- Firewall management and packet capture require Administrator rights. -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

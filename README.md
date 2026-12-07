@@ -1,50 +1,49 @@
 # HotspotGuard
 
-Native Windows app that limits how many devices can use your PC's Mobile Hotspot and how long each device stays connected. Written in C# (.NET 8) and built as a single self-contained `HotspotGuard.exe` with GitHub Actions.
+HotspotGuard is a Windows desktop app for monitoring and limiting devices connected to Windows Mobile Hotspot. The app has a live dashboard for observed devices, session time, packet-captured traffic, daily data limits, and recent connection history.
 
-## Features
+## Requirements
 
-- Max connected devices limit (extra devices are blocked until a slot frees up)
-- Per-device session timer, with a cooldown before the device can rejoin
-- Always-allowed list of MAC addresses (your own phone, for example)
-- Removes all its firewall rules when you stop it
+- Windows 10 or Windows 11, x64
+- Administrator approval (the app manages Windows Firewall rules)
+- Npcap installed with its WinPcap-compatible API enabled to measure traffic and enforce data caps. Get it from [npcap.com](https://npcap.com/#download).
 
-## Get the exe
+HotspotGuard can still show observed devices and apply device-count and session-time rules if Npcap is missing, but it cannot measure traffic or enforce data caps. The dashboard reports this state instead of inventing usage values.
 
-1. Push this repo to GitHub.
-2. Open the **Actions** tab, then the latest **Build HotspotGuard** run.
-3. Download **HotspotGuard** from the Artifacts section and unzip it.
+## Get HotspotGuard.exe
 
-Tag a release (`git tag v0.1.0 && git push --tags`) to attach the exe to a GitHub Release instead.
+1. Open the **Actions** tab in this repository.
+2. Open the latest **Build HotspotGuard** run.
+3. Download the **HotspotGuard** artifact and unzip it.
+4. Install Npcap with the WinPcap-compatible API option enabled.
+5. Run `HotspotGuard.exe` and accept the Administrator prompt.
 
-## Use it
+The executable is published as a self-contained .NET 8 Windows app; a separate .NET installation is not needed.
+
+## Use the app
 
 1. Turn on **Settings > Network & internet > Mobile hotspot**.
-2. Double-click `HotspotGuard.exe` and accept the Administrator prompt.
-3. Answer the two questions (max devices, minutes per device), or pass options:
+2. Open HotspotGuard. It looks for the default gateway `192.168.137.1`; change the gateway field if your hotspot uses another IPv4 address.
+3. Set the device-count limit, session duration, cooldown, total daily data cap, and default per-device daily cap.
+4. Select a device in the table, enter its custom daily cap in the settings panel, then select **Set selected device cap**. Enter `0` to inherit the default per-device cap.
+5. Keep HotspotGuard open while its limits should be enforced. Closing the app clears its firewall blocks.
 
+A cap of `0` means unlimited. Data caps reset at local midnight. The total daily cap is the combined traffic observed for recognized hotspot clients. The per-device cap is measured independently for each observed client. Usage is stored in `%LOCALAPPDATA%\HotspotGuard\usage.json`; configuration is in `%LOCALAPPDATA%\HotspotGuard\settings.json`. Usage samples are retained for 90 days and recent events are kept in the history view.
+
+## How monitoring works
+
+HotspotGuard discovers clients from the Windows ARP table, then uses Npcap to observe packets on the network interface that owns the configured hotspot gateway. It attributes layer-3 IP bytes to recognized client MAC addresses on the Ethernet capture. Individual totals and the combined total are only counted while the app is running and packet capture is available. Adapter visibility and forwarding behavior can vary by Windows and Wi-Fi driver, so verify capture on the target PC before relying on caps.
+
+Windows Mobile Hotspot does not expose a supported API for directly rejecting a Wi-Fi association. HotspotGuard enforces limits by adding Windows Firewall rules for a client's IPv4 address. A blocked device may remain associated with Wi-Fi while its traffic is blocked. Device discovery uses ARP observations, so displayed session time is observed time, not guaranteed Wi-Fi association time. Devices using private/randomized MAC addresses may appear as new devices after reconnecting.
+
+The app only accounts traffic visible at its selected hotspot adapter. A device must have been observed by ARP to be attributed. IPv6 packets may be counted when the capture exposes the client's Ethernet MAC, but firewall enforcement currently targets client IPv4 addresses, so an IPv6 path may bypass a data cap. Traffic capture can also be incomplete if the driver or adapter does not expose forwarded client packets. Test both accounting and blocking on the target PC before relying on the caps.
+
+## Build
+
+On Windows with the .NET 8 SDK:
+
+```powershell
+dotnet publish HotspotGuard.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
-HotspotGuard.exe --max 3 --minutes 90 --cooldown 30 --allow aa-bb-cc-dd-ee-ff
-```
 
-| Option | Meaning | Default |
-|---|---|---|
-| `--max <n>` | Max devices at once | 5 |
-| `--minutes <n>` | Minutes per session, 0 = no limit | 60 |
-| `--cooldown <n>` | Minutes blocked after a session ends | 30 |
-| `--interval <n>` | Seconds between checks | 5 |
-| `--gateway <ip>` | Hotspot adapter IP | 192.168.137.1 |
-| `--allow <macs>` | Comma-separated MACs never limited | none |
-
-Stop with **Ctrl+C**. If you close the window instead, run the exe again once and it clears leftover rules on startup.
-
-## How it works
-
-Devices are found through the ARP table on the hotspot adapter. Each device is tracked by MAC address. Blocking adds Windows Firewall rules (inbound and outbound) for the device's IP.
-
-## Known limitations
-
-- Blocking is by IP. Phones with random/private MAC addresses can look like a new device after reconnecting.
-- Windows does not offer a public way to kick a client off the hotspot, so blocking relies on firewall rules. Test that a blocked phone really loses internet on your setup.
-- Data caps and speed limits are not included.
-- Windows 10/11 and Administrator rights required.
+GitHub Actions runs the same publish command on Windows and uploads `HotspotGuard.exe` as a workflow artifact. Tag a release (`git tag v0.2.0 && git push --tags`) to attach the executable to a GitHub Release.

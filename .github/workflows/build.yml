@@ -2,7 +2,7 @@ name: Build HotspotGuard
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'feature/**' ]
     tags: [ 'v*' ]
   workflow_dispatch:
 
